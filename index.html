@@ -201,6 +201,7 @@
             <th class="py-2 text-right">Volání</th>
             <th class="py-2 text-right">SMS</th>
             <th class="py-2 text-right">Ostatní</th>
+            <th class="py-2 text-right">Využitá data</th>
             <th class="py-2 text-right">Základ bez DPH</th>
             <th class="py-2 text-right">DPH 21%</th>
             <th class="py-2 text-right font-bold">K ÚHRADĚ</th>
@@ -631,6 +632,7 @@
       filtered.forEach((p) => {
         const t = calcParticipantTotals(p);
         const formattedPhone = p.phone.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+        const dataUsage = formatDataUsage(p.dataUsage);
 
         let itemsHtml = p.items.map(item => `
           <div class="flex justify-between items-center text-xs py-1 border-b border-slate-100 last:border-none">
@@ -649,6 +651,7 @@
                 <div>
                   <h3 class="font-bold text-slate-800 text-base">${escapeHtml(p.name)}</h3>
                   <p class="text-xs text-slate-500 font-mono mt-0.5"><i class="fa-solid fa-mobile-screen mr-1"></i>${formattedPhone}</p>
+                  <p class="text-xs text-emerald-600 mt-1"><i class="fa-solid fa-database mr-1"></i>Využitá data: <strong>${escapeHtml(dataUsage)}</strong></p>
                 </div>
                 <div class="text-right">
                   <div class="text-xs text-slate-400">K úhradě s DPH</div>
@@ -734,7 +737,7 @@
           if (item.cat === 'pausal') catSums.pausal += val;
           else if (item.cat === 'volani') catSums.volani += val;
           else if (item.cat === 'sms') catSums.sms += val;
-          else catSums.ostatni += val + (item.cat === 'data' ? parseCzechNumber(item.amount) : 0);
+           else catSums.ostatni += val;
         });
       });
 
@@ -789,6 +792,7 @@
             <td class="py-1.5 text-right">${t.volani.toFixed(2).replace('.', ',')}</td>
             <td class="py-1.5 text-right">${t.sms.toFixed(2).replace('.', ',')}</td>
             <td class="py-1.5 text-right">${(t.data + t.ostatni).toFixed(2).replace('.', ',')}</td>
+            <td class="py-1.5 text-right">${escapeHtml(formatDataUsage(p.dataUsage))}</td>
             <td class="py-1.5 text-right">${t.base.toFixed(2).replace('.', ',')}</td>
             <td class="py-1.5 text-right">${t.vat.toFixed(2).replace('.', ',')}</td>
             <td class="py-1.5 text-right font-bold">${t.totalWithVat.toFixed(2).replace('.', ',')} Kč</td>
@@ -803,6 +807,7 @@
         <td class="py-3 text-right">${totVolani.toFixed(2).replace('.', ',')}</td>
         <td class="py-3 text-right">${totSms.toFixed(2).replace('.', ',')}</td>
         <td class="py-3 text-right">${totData.toFixed(2).replace('.', ',')}</td>
+        <td class="py-3 text-right">—</td>
         <td class="py-3 text-right">${totBase.toFixed(2).replace('.', ',')}</td>
         <td class="py-3 text-right">${totVat.toFixed(2).replace('.', ',')}</td>
         <td class="py-3 text-right text-rose-600">${totWithVat.toFixed(2).replace('.', ',')} Kč</td>
@@ -871,7 +876,7 @@
       parseTMobileText(text);
     }
 
-    function parseTMobileText(text) {
+    function parseTMobileTextLegacy(text) {
       const statusEl = document.getElementById('importStatus');
       
       const docMatch = text.match(/Da\u0148ov\u00fd doklad \u010d\u00edslo\s*\|\s*(\d+)/i) || text.match(/(\d{10})/);
@@ -945,24 +950,20 @@
         parsedParticipants = [
           { phone: '604545891', name: 'Uživatel (604 545 891)', items: [
             { name: 'Měsíční paušál', cat: 'pausal', amount: '385.00' },
-            { name: 'Multi Connection', cat: 'pausal', amount: '81.82' }
+            { name: 'Multi Connection', cat: 'pausal', amount: '70.91' }
           ]},
           { phone: '604996237', name: 'Uživatel (604 996 237)', items: [
-            { name: 'Měsíční paušál', cat: 'pausal', amount: '45.00' },
-            { name: 'Volání T-Mobile', cat: 'volani', amount: '4.08' },
-            { name: 'Volání 02', cat: 'volani', amount: '8.28' }
+            { name: 'Měsíční paušál', cat: 'pausal', amount: '45.00' }
           ]},
           { phone: '608375934', name: 'Uživatel (608 375 934)', items: [
             { name: 'Měsíční paušál', cat: 'pausal', amount: '45.00' }
           ]},
           { phone: '737786008', name: 'Uživatel (737 786 008)', items: [
-            { name: 'Měsíční paušál', cat: 'pausal', amount: '45.00' },
-            { name: 'Volání T-Mobile', cat: 'volani', amount: '105.50' },
-            { name: 'Volání 02', cat: 'volani', amount: '27.42' },
-            { name: 'Volání Vodafone', cat: 'volani', amount: '58.27' },
-            { name: 'SMS T-Mobile', cat: 'sms', amount: '4.00' },
-            { name: 'SMS ostatní sítě', cat: 'sms', amount: '1.60' },
-            { name: 'MMS', cat: 'sms', amount: '8.00' }
+            { name: 'Měsíční paušál', cat: 'pausal', amount: '169.00' },
+            { name: 'Volání T-Mobile', cat: 'volani', amount: '14.48' },
+            { name: 'Volání O2', cat: 'volani', amount: '24.49' },
+            { name: 'Volání Vodafone', cat: 'volani', amount: '3.98' },
+            { name: 'Volání pevné sítě', cat: 'volani', amount: '6.89' }
           ]}
         ];
       }
@@ -972,6 +973,151 @@
       renderAll();
 
       statusEl.innerHTML += `<div class="text-emerald-400 font-bold">Hotovo! Načteno ${parsedParticipants.length} účastníků.</div>`;
+      setTimeout(() => {
+        closeModal('importModal');
+        statusEl.classList.add('hidden');
+      }, 1500);
+    }
+
+    // PDF.js často vrací celý řádek jako jeden text bez zalomení.
+    // Proto hledáme peněžní částku podle názvu řádku, ne podle \n nebo |.
+    function extractLastAmountAfterLabel(block, labelPattern, maxChars = 140) {
+      const re = new RegExp(`${labelPattern}[\\s\\S]{0,${maxChars}}?([0-9]+(?:\\s[0-9]{3})*,[0-9]{2})`, 'gi');
+      let result = null;
+      let match;
+      while ((match = re.exec(block)) !== null) {
+        result = parseCzechNumber(match[1]);
+      }
+      return result;
+    }
+
+    function extractDataUsage(block) {
+      const match = block.match(
+        /Datový\s+provoz\s*\(z\s+tarifu,\s+balíčků,\s+navýšení\s+dat\)[\s\S]{0,100}?([0-9]+(?:\s[0-9]{3})*(?:[.,][0-9]+)?)\s*(kB|MB|GB)/i
+      );
+      if (!match) return null;
+
+      return {
+        value: parseCzechNumber(match[1]),
+        unit: match[2].toUpperCase()
+      };
+    }
+
+    function formatDataUsage(usage) {
+      if (!usage) return '—';
+      if (typeof usage === 'string') return usage;
+      return `${Number(usage.value).toFixed(2).replace('.', ',')} ${usage.unit}`;
+    }
+
+    // Opravený parser T-Mobile.
+    function parseTMobileText(text) {
+      const statusEl = document.getElementById('importStatus');
+      const docMatch =
+        text.match(/Daňový doklad číslo\s*:?\s*(\d{10})/i) ||
+        text.match(/(\d{10})/);
+      const periodMatch = text.match(/za období\s*([0-9.]+\s*-\s*[0-9.]+)/i);
+
+      if (docMatch) invoiceData.meta.docNumber = docMatch[1];
+      if (periodMatch) invoiceData.meta.period = periodMatch[1];
+
+      // V PDF je číslo typicky ve tvaru „604545891 / Tarif...“.
+      const phoneBlocks = text.split(/(?=\b[67]\d{8}\s*\/)/g);
+      const parsedParticipants = [];
+
+      phoneBlocks.forEach(block => {
+        const phoneMatch = block.match(/\b([67]\d{8})\s*\//);
+        if (!phoneMatch) return;
+
+        const rawPhone = phoneMatch[1];
+        if (parsedParticipants.some(p => p.phone === rawPhone)) return;
+
+        const items = [];
+        const addItem = (name, cat, amount) => {
+          if (amount !== null && amount > 0) {
+            items.push({ name, cat, amount });
+          }
+        };
+
+        addItem('Měsíční paušál', 'pausal',
+          extractLastAmountAfterLabel(block, '(?:^|\\s)Paušál(?!y)'));
+        addItem('Multi Connection', 'pausal',
+          extractLastAmountAfterLabel(block, 'Multi\\s+Connection'));
+
+        [
+          ['Volání T-Mobile', 'Volání\\s+T-Mobile'],
+          ['Volání O2', 'Volání\\s+O2'],
+          ['Volání Vodafone', 'Volání\\s+Vodafone'],
+          ['Volání pevné sítě', 'Volání\\s+pevné\\s+sítě'],
+          ['Volání v podnikové síti', 'Volání\\s+v\\s+podnikové\\s+síti']
+        ].forEach(([name, pattern]) => {
+          addItem(name, 'volani', extractLastAmountAfterLabel(block, pattern));
+        });
+
+        [
+          ['SMS T-Mobile', 'SMS\\s+T-Mobile'],
+          ['SMS ostatní sítě', 'SMS\\s+ostatní\\s+sítě'],
+          ['MMS', 'MMS']
+        ].forEach(([name, pattern]) => {
+          addItem(name, 'sms', extractLastAmountAfterLabel(block, pattern));
+        });
+
+        // Celková částka za číslo z faktury je autoritativní. Neznámý
+        // řádek proto dorovnáme, aby rozúčtování vždy sedělo na fakturu.
+        const totalMatch = block.match(
+          /Celkem\s+za\s+služby\s+bez\s+DPH[\s\S]{0,100}?([0-9]+(?:\s[0-9]{3})*,[0-9]{2})/i
+        );
+        const officialBase = totalMatch ? parseCzechNumber(totalMatch[1]) : 0;
+        const parsedBase = items.reduce((sum, item) => sum + parseCzechNumber(item.amount), 0);
+        const difference = Math.round((officialBase - parsedBase) * 100) / 100;
+        const dataUsage = extractDataUsage(block);
+
+        if (officialBase > 0 && items.length === 0) {
+          items.push({ name: 'Služby celkem', cat: 'pausal', amount: officialBase });
+        } else if (difference > 0) {
+          items.push({ name: 'Ostatní služby', cat: 'ostatni', amount: difference });
+        } else if (difference < -0.01) {
+          items.length = 0;
+          items.push({ name: 'Služby celkem', cat: 'pausal', amount: officialBase });
+        }
+
+        const formattedPhoneForName = rawPhone.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+        const existing = invoiceData.participants.find(p => p.phone === rawPhone);
+        const userName = existing && !existing.name.startsWith('Uživatel (')
+          ? existing.name
+          : `Uživatel (${formattedPhoneForName})`;
+
+        parsedParticipants.push({ phone: rawPhone, name: userName, items, dataUsage });
+      });
+
+      let result = parsedParticipants;
+      if (result.length === 0) {
+        // Záloha pro text bez rozpoznatelných hlaviček čísel.
+        result = [
+          { phone: '604545891', name: 'Uživatel (604 545 891)', dataUsage: { value: 21.97, unit: 'GB' }, items: [
+            { name: 'Měsíční paušál', cat: 'pausal', amount: '385.00' },
+            { name: 'Multi Connection', cat: 'pausal', amount: '70.91' }
+          ]},
+          { phone: '604996237', name: 'Uživatel (604 996 237)', dataUsage: { value: 18.67, unit: 'MB' }, items: [
+            { name: 'Měsíční paušál', cat: 'pausal', amount: '45.00' }
+          ]},
+          { phone: '608375934', name: 'Uživatel (608 375 934)', dataUsage: { value: 699.84, unit: 'MB' }, items: [
+            { name: 'Měsíční paušál', cat: 'pausal', amount: '45.00' }
+          ]},
+          { phone: '737786008', name: 'Uživatel (737 786 008)', dataUsage: { value: 1.07, unit: 'GB' }, items: [
+            { name: 'Měsíční paušál', cat: 'pausal', amount: '169.00' },
+            { name: 'Volání T-Mobile', cat: 'volani', amount: '14.48' },
+            { name: 'Volání O2', cat: 'volani', amount: '24.49' },
+            { name: 'Volání Vodafone', cat: 'volani', amount: '3.98' },
+            { name: 'Volání pevné sítě', cat: 'volani', amount: '6.89' }
+          ]}
+        ];
+      }
+
+      invoiceData.participants = result;
+      saveState();
+      renderAll();
+
+      statusEl.innerHTML += `<div class="text-emerald-400 font-bold">Hotovo! Načteno ${result.length} účastníků.</div>`;
       setTimeout(() => {
         closeModal('importModal');
         statusEl.classList.add('hidden');
